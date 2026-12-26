@@ -3,6 +3,17 @@
 Notable changes to gapp. Versions are git tags (`vX.Y.Z`); the version
 source is `gapp/__init__.py`.
 
+## Unreleased
+
+Changed:
+
+- **An idle instance is no longer billed.** Services are deployed with
+  Cloud Run's request-based billing (`cpu_idle = true`): CPU is allocated,
+  and charged, only while an instance starts, handles a request or shuts
+  down. Before, an instance was charged for as long as it was up. Work an
+  app does between requests now gets almost no CPU. A deployment changes at
+  its first deploy with this version.
+
 ## 4.0.0
 
 The release of 4.0.0rc20, unchanged. The 4.0.0rc entries below are what

@@ -59,6 +59,10 @@ resource "google_cloud_run_v2_service" "service" {
       }
 
       resources {
+        # CPU only while a request is handled: request-based billing. Without
+        # it the provider picks instance-based billing, which charges for an
+        # instance's idle time too.
+        cpu_idle = true
         limits = {
           cpu    = var.cpu
           memory = var.memory

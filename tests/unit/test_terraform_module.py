@@ -13,6 +13,7 @@ If `terraform` isn't on PATH, these tests skip — they are conformance
 tests for the deploy contract, not for terraform itself.
 """
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -111,3 +112,30 @@ def test_the_deploy_configuration_validates_and_takes_over_an_existing_data_buck
     assert init.returncode == 0, f"terraform init failed:\n{init.stderr}"
     res = _run(["terraform", "validate"], tmp_path)
     assert res.returncode == 0, f"validate failed:\n{res.stdout}\n{res.stderr}"
+
+
+def test_an_idle_instance_is_not_billed(tmp_path):
+    """The planned service has CPU only while it handles requests, which is
+    Cloud Run's request-based billing. Left out, the provider plans
+    instance-based billing, and every idle minute of an instance is charged."""
+    _wrapper(tmp_path, f'''
+provider "google" {{
+  access_token = "not-a-token"
+}}
+
+module "svc" {{
+  source       = "{MODULE_PATH}"
+  project_id   = "p"
+  service_name = "sample"
+  image        = "us-central1-docker.pkg.dev/p/r/i:t"
+  data_bucket  = "gapp-sample-p"
+  labels       = {{}}
+}}
+''')
+    plan = _run(["terraform", "plan", "-refresh=false", "-input=false", "-out=plan"], tmp_path)
+    assert plan.returncode == 0, f"plan failed:\n{plan.stdout}\n{plan.stderr}"
+    shown = _run(["terraform", "show", "-json", "plan"], tmp_path)
+    resources = json.loads(shown.stdout)["planned_values"]["root_module"]["child_modules"][0]["resources"]
+    service = next(r for r in resources if r["type"] == "google_cloud_run_v2_service")
+    container = service["values"]["template"][0]["containers"][0]
+    assert container["resources"][0]["cpu_idle"] is True
