@@ -14,6 +14,8 @@ from gapp.admin.sdk.cloud.dummy import DummyCloudProvider
 from gapp.admin.sdk.core import GappSDK
 from gapp.admin.sdk.definitions import Refused
 
+from .conftest import NEXT_VERSION
+
 PROJECT = "my-project"
 BUCKET = "gapp-my-app-my-project"
 
@@ -193,7 +195,7 @@ def test_a_live_deployment_reports_its_url_health_and_who_deployed_it(cloud):
 def test_status_says_when_the_next_deploy_would_apply_an_upgrade(cloud, monkeypatch):
     deployed(cloud)
     for module in (entryfile, definitions, versions):
-        monkeypatch.setattr(module, "__version__", "4.0.1")
+        monkeypatch.setattr(module, "__version__", NEXT_VERSION)
     definitions.upgrade("my-app")
     result = GappSDK(provider=cloud).status_definition("my-app")
     assert result["upgrade_pending"] is True

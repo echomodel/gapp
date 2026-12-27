@@ -15,6 +15,8 @@ from gapp.admin.sdk import versions
 from gapp.admin.sdk import definitions, entryfile, fleetstore
 from gapp.admin.sdk.definitions import Refused
 
+from .conftest import NEXT_VERSION
+
 
 @pytest.fixture(autouse=True)
 def local_machine(monkeypatch, tmp_path):
@@ -381,10 +383,10 @@ def test_upgrade_with_nothing_to_upgrade_is_refused(my_app):
 def test_upgrade_moves_an_older_definition_to_this_gapp_and_nothing_else(my_app, monkeypatch):
     definitions.set_value("public", "true", deployment="my-app")
     for module in (entryfile, definitions, versions):
-        monkeypatch.setattr(module, "__version__", "4.0.1")
+        monkeypatch.setattr(module, "__version__", NEXT_VERSION)
     result = definitions.upgrade("my-app")
-    assert result["changes"] == [{"key": "gapp", "before": __version__, "after": "4.0.1"}]
-    assert fleet()["my-app"]["gapp"] == "4.0.1" and fleet()["my-app"]["settings"] == {"public": True}
+    assert result["changes"] == [{"key": "gapp", "before": __version__, "after": NEXT_VERSION}]
+    assert fleet()["my-app"]["gapp"] == NEXT_VERSION and fleet()["my-app"]["settings"] == {"public": True}
 
 
 @pytest.mark.parametrize("on_record, says", [
@@ -395,7 +397,7 @@ def test_upgrade_moves_an_older_definition_to_this_gapp_and_nothing_else(my_app,
 ])
 def test_upgrade_says_whether_the_next_deploy_needs_upgrade_from_the_deploy_record(my_app, monkeypatch, on_record, says):
     for module in (entryfile, definitions, versions):
-        monkeypatch.setattr(module, "__version__", "4.0.1")
+        monkeypatch.setattr(module, "__version__", NEXT_VERSION)
     asked = []
 
     def record(project, deployment_id):
@@ -406,7 +408,7 @@ def test_upgrade_says_whether_the_next_deploy_needs_upgrade_from_the_deploy_reco
     monkeypatch.setattr(definitions, "last_deployed_by", record)
     out = run("upgrade", "--deployment", "my-app")
     assert out.exit_code == 0 and out.output.endswith(says)
-    assert asked == [("my-project", "my-app")] and fleet()["my-app"]["gapp"] == "4.0.1"
+    assert asked == [("my-project", "my-app")] and fleet()["my-app"]["gapp"] == NEXT_VERSION
     expected = None if isinstance(on_record, Exception) else on_record is not None
     write_version("my-app", __version__)
     assert definitions.upgrade("my-app")["deploy_needs_upgrade"] is expected
@@ -414,7 +416,7 @@ def test_upgrade_says_whether_the_next_deploy_needs_upgrade_from_the_deploy_reco
 
 def test_an_older_compatible_definition_is_shown_and_changed_without_an_upgrade(my_app, monkeypatch):
     for module in (entryfile, definitions, versions):
-        monkeypatch.setattr(module, "__version__", "4.0.1")
+        monkeypatch.setattr(module, "__version__", NEXT_VERSION)
     assert definitions.show("my-app")["upgrade"] == "available"
     definitions.set_value("public", "true", deployment="my-app")
     assert fleet()["my-app"]["settings"] == {"public": True} and fleet()["my-app"]["gapp"] == __version__
@@ -422,11 +424,11 @@ def test_an_older_compatible_definition_is_shown_and_changed_without_an_upgrade(
 
 def test_a_definition_below_compatible_from_is_shown_but_not_changed_until_upgraded(my_app, monkeypatch):
     for module in (entryfile, definitions, versions):
-        monkeypatch.setattr(module, "__version__", "4.0.1")
-    monkeypatch.setattr(versions, "COMPATIBLE_FROM", "4.0.1")
+        monkeypatch.setattr(module, "__version__", NEXT_VERSION)
+    monkeypatch.setattr(versions, "COMPATIBLE_FROM", NEXT_VERSION)
     assert definitions.show("my-app")["upgrade"] == "required"
     message = refused(definitions.set_value, "public", "true", deployment="my-app")
-    assert f"is on gapp {__version__}, and gapp 4.0.1 works as-is only with 4.0.1 or later" in message
+    assert f"is on gapp {__version__}, and gapp {NEXT_VERSION} works as-is only with {NEXT_VERSION} or later" in message
     assert "gapp upgrade --deployment my-app" in message
 
 

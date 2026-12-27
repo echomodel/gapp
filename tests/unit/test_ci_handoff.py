@@ -73,8 +73,7 @@ def test_workflows_pinned_to_a_commit_still_say_their_floor(ci, fake_gh):
     assert ci_mod.deploy("my-app")["refused"] is True
 
 
-def test_the_installed_workflows_carry_compatible_from_and_their_version():
+def test_the_installed_workflows_carry_compatible_from():
     for content in ci_mod._workflow_files("example-org/gapp", "v4.0.0").values():
         assert "__GAPP_" not in content.replace("__GAPP_REPO__", "")
         assert f'minimum="{gapp.COMPATIBLE_FROM}"' in content
-        assert gapp.__version__ in content

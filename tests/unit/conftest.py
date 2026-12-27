@@ -15,10 +15,18 @@ Nothing touches the network.
 import base64
 import datetime
 import json
+import re
 import subprocess
 import time
 
 import pytest
+
+from gapp import __version__
+
+# A release later than this one, for tests of an upgrade. Derived, so it
+# is still later after the next version bump.
+_MAJOR, _MINOR, _PATCH = re.match(r"(\d+)\.(\d+)\.(\d+)", __version__).groups()
+NEXT_VERSION = f"{_MAJOR}.{_MINOR}.{int(_PATCH) + 1}"
 
 
 class _Result:

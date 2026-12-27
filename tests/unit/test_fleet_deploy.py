@@ -18,6 +18,8 @@ from gapp.admin.sdk.cloud.dummy import DummyCloudProvider
 from gapp.admin.sdk.core import GappSDK
 from gapp.admin.sdk.definitions import Refused
 
+from .conftest import NEXT_VERSION
+
 PROJECT = "my-project"
 BUCKET = "gapp-my-app-my-project"
 PROJECT_BUCKET = "gapp-my-project"
@@ -300,7 +302,7 @@ def test_a_second_deploy_by_the_same_gapp_is_an_ordinary_deploy(sdk, cloud):
 
 def test_an_upgrade_is_applied_only_when_the_deploy_says_so(sdk, cloud, monkeypatch):
     sdk.deploy_definition()
-    as_gapp(monkeypatch, "4.0.1")
+    as_gapp(monkeypatch, NEXT_VERSION)
     assert "gapp upgrade --deployment my-app, then deploy it with --upgrade" in refused(sdk.deploy_definition)
     definitions.upgrade("my-app")
     cloud.last_tfvars = None
@@ -309,13 +311,13 @@ def test_an_upgrade_is_applied_only_when_the_deploy_says_so(sdk, cloud, monkeypa
     assert cloud.last_tfvars is None
     result = sdk.deploy_definition(upgrade=True)
     assert result["upgraded_from"] == __version__
-    assert recorded(cloud)["gapp"] == "4.0.1" and recorded(cloud)["upgraded_from"] == __version__
-    assert cloud.buckets[BUCKET]["labels"]["gapp-version"] == "4-0-1"
+    assert recorded(cloud)["gapp"] == NEXT_VERSION and recorded(cloud)["upgraded_from"] == __version__
+    assert cloud.buckets[BUCKET]["labels"]["gapp-version"] == NEXT_VERSION.replace(".", "-")
 
 
 def test_a_dry_run_says_an_upgrade_is_pending_and_changes_nothing(sdk, cloud, monkeypatch):
     sdk.deploy_definition()
-    as_gapp(monkeypatch, "4.0.1")
+    as_gapp(monkeypatch, NEXT_VERSION)
     definitions.upgrade("my-app")
     cloud.last_tfvars, written = None, dict(cloud.objects)
     plan = sdk.deploy_definition(dry_run=True)
@@ -656,7 +658,7 @@ def test_list_shows_every_definition_and_marks_one_this_gapp_is_newer_than(sdk, 
     rows = sdk.list_definitions()["deployments"]
     assert [(r["deployment"], r["project"], r["ref"], r["upgrade"]) for r in rows] == [
         ("my-app", PROJECT, None, None), ("staging", "my-staging", "develop", None)]
-    as_gapp(monkeypatch, "4.0.1")
+    as_gapp(monkeypatch, NEXT_VERSION)
     assert {r["upgrade"] for r in sdk.list_definitions()["deployments"]} == {"available"}
 
 
